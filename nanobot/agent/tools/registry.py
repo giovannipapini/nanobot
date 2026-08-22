@@ -9,6 +9,22 @@ from nanobot.agent.tools.context import ContextAware, current_request_context
 if TYPE_CHECKING:
     from nanobot.runtime_context import RuntimeContextProvider
 
+# Hardening overlay (nanobot-brain image): apply workspace-guard and write-cap
+# wrappers as soon as the tool registry is used. install() logs loudly on stderr
+# if a nanobot-ai bump changed the wrapped shapes, instead of silently shipping
+# without the hardening. It lives here rather than in ``tools/__init__`` because
+# that module is a lazy facade that must not import tool implementations
+# (see tests/config/test_tool_config_boundaries.py).
+try:
+    from nanobot.agent.tools.guard_hardening import install as _install_guard_hardening
+
+    _install_guard_hardening()
+except Exception as _hardening_error:  # pragma: no cover - startup diagnostics
+    import sys
+
+    print(f"[nanobot-hardening] install failed: {_hardening_error}", file=sys.stderr)
+
+
 _ERROR_HINT = (
     "\n\n[Consider this result in the context of the user's goal "
     "and decide whether and how to proceed.]"
