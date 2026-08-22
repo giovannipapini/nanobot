@@ -106,8 +106,10 @@ class _FakeBot:
 
     async def get_file(self, file_id: str):
         """Return a fake file that 'downloads' to a path (for reply-to-media tests)."""
+
         async def _fake_download(path) -> None:
             pass
+
         return SimpleNamespace(download_to_drive=_fake_download)
 
 
@@ -237,18 +239,7 @@ def test_split_telegram_markdown_long_code_block_closes_and_reopens(fence) -> No
 
 
 def test_split_telegram_markdown_multiple_code_blocks() -> None:
-    content = (
-        "First\n"
-        "```js\n"
-        "one();\n"
-        "```\n"
-        "Middle paragraph here\n"
-        "```py\n"
-        "two()\n"
-        "three()\n"
-        "```\n"
-        "End"
-    )
+    content = "First\n```js\none();\n```\nMiddle paragraph here\n```py\ntwo()\nthree()\n```\nEnd"
 
     chunks = _split_telegram_markdown(content, max_len=55)
 
@@ -342,8 +333,6 @@ def test_split_telegram_markdown_leading_space_in_fence_body() -> None:
     assert all(len(chunk) <= TELEGRAM_MAX_MESSAGE_LEN for chunk in chunks)
     plain = "".join(chunks).replace("```", "").replace("\n", "")
     assert plain.count("a") == 4500
-
-
 
 
 @pytest.mark.asyncio
@@ -470,6 +459,7 @@ async def test_startup_failure_retries_with_backoff(monkeypatch) -> None:
     def make_builder():
         app = _FakeApp(lambda: setattr(channel, "_running", False))
         if len(apps) < 2:
+
             async def _fail() -> None:
                 raise NetworkError("connect failed")
 
@@ -690,9 +680,7 @@ async def test_send_waits_for_partially_initialized_app(monkeypatch) -> None:
     channel._running = True
     channel._app = app
 
-    send_task = asyncio.create_task(
-        channel.send(OutboundMessage(channel="telegram", chat_id="123", content="hello"))
-    )
+    send_task = asyncio.create_task(channel.send(OutboundMessage(channel="telegram", chat_id="123", content="hello")))
     await asyncio.sleep(0)
     assert not send_task.done()
 
@@ -852,6 +840,7 @@ async def test_send_text_retries_on_timeout() -> None:
     channel._app.bot.send_message = flaky_send
 
     import nanobot.channels.telegram.runtime as tg_mod
+
     orig_delay = tg_mod._SEND_RETRY_BASE_DELAY
     tg_mod._SEND_RETRY_BASE_DELAY = 0.01
     try:
@@ -880,6 +869,7 @@ async def test_send_text_gives_up_after_max_retries() -> None:
     channel._app.bot.send_message = always_timeout
 
     import nanobot.channels.telegram.runtime as tg_mod
+
     orig_delay = tg_mod._SEND_RETRY_BASE_DELAY
     tg_mod._SEND_RETRY_BASE_DELAY = 0.01
     try:
@@ -919,9 +909,7 @@ async def test_send_rich_bad_request_does_not_latch_capability() -> None:
         MessageBus(),
     )
     _install_ready_app(channel)
-    channel._app.bot.do_api_request = AsyncMock(
-        side_effect=BadRequest("Bad Request: message to reply not found")
-    )
+    channel._app.bot.do_api_request = AsyncMock(side_effect=BadRequest("Bad Request: message to reply not found"))
 
     await channel.send(OutboundMessage(channel="telegram", chat_id="123", content="**hello**"))
 
@@ -1012,7 +1000,10 @@ async def test_send_delta_rich_initial_rejection_falls_back_to_legacy_preview() 
     channel._app.bot.do_api_request = AsyncMock(side_effect=BadRequest("can't parse rich message"))
 
     await channel.send_delta(
-        "123", "# head", {"is_group": False}, stream_id="s:0",
+        "123",
+        "# head",
+        {"is_group": False},
+        stream_id="s:0",
     )
 
     channel._app.bot.do_api_request.assert_awaited_once()
@@ -1039,7 +1030,10 @@ async def test_send_delta_rich_draft_rejection_falls_back_to_legacy_preview() ->
     )
     _install_ready_app(channel)
     channel._stream_bufs["123"] = _StreamBuf(
-        text="# head", draft_id=17, last_edit=0.0, stream_id="s:0",
+        text="# head",
+        draft_id=17,
+        last_edit=0.0,
+        stream_id="s:0",
     )
     channel._app.bot.do_api_request = AsyncMock(side_effect=BadRequest("can't parse rich message"))
 
@@ -1148,20 +1142,24 @@ async def test_rich_stream_final_retry_keeps_only_unsent_chunks(
 
     with pytest.raises(NetworkError, match="second chunk"):
         await channel.send_delta(
-            "123", "", metadata, stream_id="s:0", stream_end=True,
+            "123",
+            "",
+            metadata,
+            stream_id="s:0",
+            stream_end=True,
         )
     assert "".join(delivered) == "A" * TELEGRAM_RICH_MAX_LEN
-    assert channel._stream_bufs["123"].text.replace("\n", "") == (
-        "B" * TELEGRAM_RICH_MAX_LEN + "C"
-    )
+    assert channel._stream_bufs["123"].text.replace("\n", "") == ("B" * TELEGRAM_RICH_MAX_LEN + "C")
 
     await channel.send_delta(
-        "123", "", metadata, stream_id="s:0", stream_end=True,
+        "123",
+        "",
+        metadata,
+        stream_id="s:0",
+        stream_end=True,
     )
 
-    assert "".join(delivered).replace("\n", "") == (
-        "A" * TELEGRAM_RICH_MAX_LEN + "B" * TELEGRAM_RICH_MAX_LEN + "C"
-    )
+    assert "".join(delivered).replace("\n", "") == ("A" * TELEGRAM_RICH_MAX_LEN + "B" * TELEGRAM_RICH_MAX_LEN + "C")
     assert "123" not in channel._stream_bufs
 
 
@@ -1204,9 +1202,7 @@ async def test_rich_stream_overflow_failure_does_not_drop_same_text_next_delta(
     await channel.send_delta("123", repeated_delta, metadata, stream_id="s:0")
     await channel.send_delta("123", "", metadata, stream_id="s:0", stream_end=True)
 
-    assert "".join(delivered).replace("\n", "") == (
-        "A" + repeated_delta + repeated_delta
-    ).replace("\n", "")
+    assert "".join(delivered).replace("\n", "") == ("A" + repeated_delta + repeated_delta).replace("\n", "")
     assert "123" not in channel._stream_bufs
 
 
@@ -1237,9 +1233,7 @@ async def test_send_delta_rich_does_not_flush_at_legacy_limit() -> None:
     call = channel._app.bot.do_api_request.call_args
     assert call.args[0] == "sendRichMessageDraft"
     assert call.kwargs["api_kwargs"]["draft_id"] == 17
-    assert len(call.kwargs["api_kwargs"]["rich_message"]["markdown"]) == (
-        TELEGRAM_MAX_MESSAGE_LEN + 1
-    )
+    assert len(call.kwargs["api_kwargs"]["rich_message"]["markdown"]) == (TELEGRAM_MAX_MESSAGE_LEN + 1)
     assert channel._app.bot.sent_messages == []
     assert channel._stream_bufs["123"].text.endswith("y")
 
@@ -1261,7 +1255,9 @@ async def test_flush_stream_overflow_uses_rich_limit_and_reanchors_tail() -> Non
     channel._app.bot.do_api_request = AsyncMock(return_value=True)
 
     await channel._flush_stream_overflow(
-        123, channel._stream_bufs["123"], {"message_thread_id": 42},
+        123,
+        channel._stream_bufs["123"],
+        {"message_thread_id": 42},
     )
 
     calls = channel._app.bot.do_api_request.call_args_list
@@ -1316,7 +1312,10 @@ async def test_send_delta_rich_draft_rate_is_limited_to_40_per_30_seconds() -> N
     channel._app.bot.do_api_request = AsyncMock(return_value=True)
 
     await channel.send_delta(
-        "123", "first", {"is_group": False}, stream_id="s:0",
+        "123",
+        "first",
+        {"is_group": False},
+        stream_id="s:0",
     )
     first_edit = channel._stream_bufs["123"].last_edit
     await channel.send_delta("123", " second", stream_id="s:0")
@@ -1338,7 +1337,10 @@ async def test_send_delta_rich_group_uses_legacy_preview_and_finalization() -> N
     metadata = {"is_group": True}
 
     await channel.send_delta(
-        "-100123", "**hello**", metadata, stream_id="s:0",
+        "-100123",
+        "**hello**",
+        metadata,
+        stream_id="s:0",
     )
     await channel.send_delta("-100123", "", metadata, stream_id="s:0", stream_end=True)
 
@@ -1550,9 +1552,7 @@ async def test_send_delta_stream_end_falls_back_on_bad_request() -> None:
     _install_ready_app(channel)
 
     # First call (HTML) raises BadRequest, second call (plain) succeeds
-    channel._app.bot.edit_message_text = AsyncMock(
-        side_effect=[BadRequest("Can't parse entities"), None]
-    )
+    channel._app.bot.edit_message_text = AsyncMock(side_effect=[BadRequest("Can't parse entities"), None])
     channel._stream_bufs["123"] = _StreamBuf(text="hello <bad>", message_id=7, last_edit=0.0)
 
     await channel.send_delta("123", "", stream_end=True)
@@ -1628,10 +1628,7 @@ async def test_send_delta_stream_end_html_expansion_does_not_overflow() -> None:
 
     channel._app.bot.edit_message_text.assert_called_once()
     edit_text = channel._app.bot.edit_message_text.call_args.kwargs.get("text", "")
-    assert len(edit_text) <= 4096, (
-        f"HTML text length {len(edit_text)} exceeds Telegram's 4096 limit. "
-        f"Raw was {raw_len}, HTML was {html_len}."
-    )
+    assert len(edit_text) <= 4096, f"HTML text length {len(edit_text)} exceeds Telegram's 4096 limit. Raw was {raw_len}, HTML was {html_len}."
 
     channel._app.bot.send_message.assert_called_once()
     assert "123" not in channel._stream_bufs
@@ -1656,10 +1653,7 @@ async def test_send_delta_stream_end_splits_long_code_block_before_html_renderin
 
     html_chunks = [
         channel._app.bot.edit_message_text.call_args.kwargs.get("text", ""),
-        *[
-            call.kwargs.get("text", "")
-            for call in channel._app.bot.send_message.call_args_list
-        ],
+        *[call.kwargs.get("text", "") for call in channel._app.bot.send_message.call_args_list],
     ]
     assert len(html_chunks) > 1
     for html in html_chunks:
@@ -1726,9 +1720,7 @@ async def test_send_delta_incremental_edit_splits_oversized_buffer() -> None:
     first_chunk = f"**{'x' * 3900}**\n"
     tail = "**tail** " * 50
     oversized = first_chunk + tail
-    channel._stream_bufs["123"] = _StreamBuf(
-        text=oversized, message_id=7, last_edit=0.0, stream_id="s:0"
-    )
+    channel._stream_bufs["123"] = _StreamBuf(text=oversized, message_id=7, last_edit=0.0, stream_id="s:0")
 
     await channel.send_delta("123", "y", stream_id="s:0")
 
@@ -1762,9 +1754,7 @@ async def test_send_delta_incremental_html_expansion_does_not_overflow() -> None
 
     oversized = "**bold** " * 501
     assert len(_markdown_to_telegram_html(oversized)) > TELEGRAM_HTML_MAX_LEN
-    channel._stream_bufs["123"] = _StreamBuf(
-        text=oversized, message_id=7, last_edit=0.0, stream_id="s:0"
-    )
+    channel._stream_bufs["123"] = _StreamBuf(text=oversized, message_id=7, last_edit=0.0, stream_id="s:0")
 
     await channel.send_delta("123", "y", stream_id="s:0")
 
@@ -1791,18 +1781,12 @@ async def test_send_delta_incremental_html_parse_failure_falls_back_to_plain() -
         MessageBus(),
     )
     _install_ready_app(channel)
-    channel._app.bot.edit_message_text = AsyncMock(
-        side_effect=[BadRequest("Can't parse entities"), None]
-    )
-    channel._app.bot.send_message = AsyncMock(
-        side_effect=[BadRequest("Can't parse entities"), SimpleNamespace(message_id=99)]
-    )
+    channel._app.bot.edit_message_text = AsyncMock(side_effect=[BadRequest("Can't parse entities"), None])
+    channel._app.bot.send_message = AsyncMock(side_effect=[BadRequest("Can't parse entities"), SimpleNamespace(message_id=99)])
 
     first_chunk = f"**{'x' * 3900}**\n"
     tail = "**tail** " * 50
-    channel._stream_bufs["123"] = _StreamBuf(
-        text=first_chunk + tail, message_id=7, last_edit=0.0, stream_id="s:0"
-    )
+    channel._stream_bufs["123"] = _StreamBuf(text=first_chunk + tail, message_id=7, last_edit=0.0, stream_id="s:0")
 
     await channel.send_delta("123", "y", stream_id="s:0")
 
@@ -1997,9 +1981,7 @@ async def test_send_local_media_preserves_filename(tmp_path: Path) -> None:
 
 @pytest.mark.asyncio
 async def test_send_webp_goes_out_as_sticker(tmp_path: Path) -> None:
-    """WEBP (and TGS) media must use sendSticker, not sendPhoto — a sticker sent
-    as a photo arrives as an ordinary image. Local stickers carry no `filename`
-    kwarg (PTB's send_sticker does not accept one)."""
+    """WEBP/TGS media must use sendSticker; PTB's send_sticker takes no `filename`."""
     channel = TelegramChannel(
         TelegramConfig(enabled=True, token="123:abc", allow_from=["*"]),
         MessageBus(),
@@ -2263,8 +2245,10 @@ async def test_on_message_includes_reply_context() -> None:
     )
     _install_ready_app(channel)
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
     channel._start_typing = lambda _chat_id: None
 
@@ -2278,9 +2262,7 @@ async def test_on_message_includes_reply_context() -> None:
 
 
 @pytest.mark.asyncio
-async def test_download_message_media_returns_path_when_download_succeeds(
-    monkeypatch, tmp_path
-) -> None:
+async def test_download_message_media_returns_path_when_download_succeeds(monkeypatch, tmp_path) -> None:
     """_download_message_media returns (paths, content_parts) when bot.get_file and download succeed."""
     media_dir = tmp_path / "media" / "telegram"
     media_dir.mkdir(parents=True)
@@ -2294,9 +2276,7 @@ async def test_download_message_media_returns_path_when_download_succeeds(
         MessageBus(),
     )
     _install_ready_app(channel)
-    channel._app.bot.get_file = AsyncMock(
-        return_value=SimpleNamespace(download_to_drive=AsyncMock(return_value=None))
-    )
+    channel._app.bot.get_file = AsyncMock(return_value=SimpleNamespace(download_to_drive=AsyncMock(return_value=None)))
 
     msg = SimpleNamespace(
         photo=[SimpleNamespace(file_id="fid123", mime_type="image/jpeg")],
@@ -2315,9 +2295,7 @@ async def test_download_message_media_returns_path_when_download_succeeds(
 
 
 @pytest.mark.asyncio
-async def test_download_message_media_uses_file_unique_id_when_available(
-    monkeypatch, tmp_path
-) -> None:
+async def test_download_message_media_uses_file_unique_id_when_available(monkeypatch, tmp_path) -> None:
     media_dir = tmp_path / "media" / "telegram"
     media_dir.mkdir(parents=True)
     monkeypatch.setattr(
@@ -2335,9 +2313,7 @@ async def test_download_message_media_uses_file_unique_id_when_available(
         MessageBus(),
     )
     app = _FakeApp(lambda: None)
-    app.bot.get_file = AsyncMock(
-        return_value=SimpleNamespace(download_to_drive=_download_to_drive)
-    )
+    app.bot.get_file = AsyncMock(return_value=SimpleNamespace(download_to_drive=_download_to_drive))
     channel._app = app
 
     msg = SimpleNamespace(
@@ -2379,13 +2355,13 @@ async def test_on_message_attaches_reply_to_media_when_available(monkeypatch, tm
         MessageBus(),
     )
     app = _FakeApp(lambda: None)
-    app.bot.get_file = AsyncMock(
-        return_value=SimpleNamespace(download_to_drive=AsyncMock(return_value=None))
-    )
+    app.bot.get_file = AsyncMock(return_value=SimpleNamespace(download_to_drive=AsyncMock(return_value=None)))
     channel._app = app
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
     channel._start_typing = lambda _chat_id: None
 
@@ -2423,8 +2399,10 @@ async def test_on_message_reply_to_media_fallback_when_download_fails() -> None:
     _install_ready_app(channel)
     channel._app.bot.get_file = None
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
     channel._start_typing = lambda _chat_id: None
 
@@ -2462,13 +2440,13 @@ async def test_on_message_reply_to_caption_and_media(monkeypatch, tmp_path) -> N
         MessageBus(),
     )
     app = _FakeApp(lambda: None)
-    app.bot.get_file = AsyncMock(
-        return_value=SimpleNamespace(download_to_drive=AsyncMock(return_value=None))
-    )
+    app.bot.get_file = AsyncMock(return_value=SimpleNamespace(download_to_drive=AsyncMock(return_value=None)))
     channel._app = app
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
     channel._start_typing = lambda _chat_id: None
 
@@ -2505,8 +2483,10 @@ async def test_forward_command_does_not_inject_reply_context() -> None:
     )
     _install_ready_app(channel)
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
 
     reply = SimpleNamespace(text="some old message", message_id=2, from_user=SimpleNamespace(id=1))
@@ -2524,9 +2504,7 @@ async def test_forward_command_pairs_unauthorized_private_user(monkeypatch) -> N
         MessageBus(),
     )
     _install_ready_app(channel)
-    monkeypatch.setattr(
-        "nanobot.channels.base.generate_code", lambda _ch, _sid: "ABCD-EFGH"
-    )
+    monkeypatch.setattr("nanobot.channels.base.generate_code", lambda _ch, _sid: "ABCD-EFGH")
 
     await channel._forward_command(_make_telegram_update(text="/new", chat_type="private"), None)
 
@@ -2674,7 +2652,8 @@ async def test_on_help_includes_restart_command() -> None:
 async def test_telegram_command_handlers_preserve_core_names(monkeypatch, command, underscore):
     bus = MessageBus()
     channel = TelegramChannel(
-        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"]), bus,
+        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"]),
+        bus,
     )
     app = _FakeApp(lambda: None)
     monkeypatch.setattr("nanobot.channels.telegram.runtime.HTTPXRequest", _FakeHTTPXRequest)
@@ -2686,19 +2665,26 @@ async def test_telegram_command_handlers_preserve_core_names(monkeypatch, comman
     try:
         spelling = command.replace("-", "_") if underscore else command
         text = f"/{spelling}@nanobot_test argument"
-        update = telegram.Update.de_json({
-            "update_id": 1,
-            "message": {
-                "message_id": 1, "date": 1,
-                "chat": {"id": 123, "type": "private"},
-                "from": {"id": 123, "is_bot": False, "first_name": "Tester"},
-                "text": text,
-                "entities": [{
-                    "type": "bot_command", "offset": 0,
-                    "length": len(text.split()[0]) if underscore else len(command.split("-")[0]) + 1,
-                }],
+        update = telegram.Update.de_json(
+            {
+                "update_id": 1,
+                "message": {
+                    "message_id": 1,
+                    "date": 1,
+                    "chat": {"id": 123, "type": "private"},
+                    "from": {"id": 123, "is_bot": False, "first_name": "Tester"},
+                    "text": text,
+                    "entities": [
+                        {
+                            "type": "bot_command",
+                            "offset": 0,
+                            "length": len(text.split()[0]) if underscore else len(command.split("-")[0]) + 1,
+                        }
+                    ],
+                },
             },
-        }, None)
+            None,
+        )
         handler = next(handler for handler in app.handlers if handler.check_update(update))
         assert handler.callback == channel._forward_command
         await handler.callback(update, None)
@@ -2733,7 +2719,9 @@ async def test_send_adapts_command_references_only_in_control_replies(control_re
     app = _install_ready_app(channel)
     content = "Use `/dream-restore deadbeef`."
     message = OutboundMessage(
-        channel="telegram", chat_id="123", content=content,
+        channel="telegram",
+        chat_id="123",
+        content=content,
         metadata={"render_as": "text"} if control_reply else {},
     )
     await channel.send(message)
@@ -2751,9 +2739,7 @@ async def test_on_start_sends_pairing_code_to_unauthorized_private_user(monkeypa
     _install_ready_app(channel)
     update = _make_telegram_update(text="/start", chat_type="private")
     update.message.reply_text = AsyncMock()
-    monkeypatch.setattr(
-        "nanobot.channels.base.generate_code", lambda _ch, _sid: "ABCD-EFGH"
-    )
+    monkeypatch.setattr("nanobot.channels.base.generate_code", lambda _ch, _sid: "ABCD-EFGH")
 
     await channel._on_start(update, None)
 
@@ -2771,9 +2757,7 @@ async def test_on_help_sends_pairing_code_to_unauthorized_private_user(monkeypat
     _install_ready_app(channel)
     update = _make_telegram_update(text="/help", chat_type="private")
     update.message.reply_text = AsyncMock()
-    monkeypatch.setattr(
-        "nanobot.channels.base.generate_code", lambda _ch, _sid: "ABCD-EFGH"
-    )
+    monkeypatch.setattr("nanobot.channels.base.generate_code", lambda _ch, _sid: "ABCD-EFGH")
 
     await channel._on_help(update, None)
 
@@ -2795,9 +2779,7 @@ async def test_on_message_pairs_unauthorized_private_user_before_side_effects(
     channel._start_typing = lambda chat_id: started_typing.append(chat_id)
     channel._add_reaction = AsyncMock(return_value=None)
     channel._download_message_media = AsyncMock(return_value=([], []))
-    monkeypatch.setattr(
-        "nanobot.channels.base.generate_code", lambda _ch, _sid: "ABCD-EFGH"
-    )
+    monkeypatch.setattr("nanobot.channels.base.generate_code", lambda _ch, _sid: "ABCD-EFGH")
 
     await channel._on_message(_make_telegram_update(text="hello", chat_type="private"), None)
 
@@ -2817,8 +2799,10 @@ async def test_on_message_location_content() -> None:
     )
     _install_ready_app(channel)
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
     channel._start_typing = lambda _chat_id: None
 
@@ -2839,8 +2823,10 @@ async def test_on_message_location_with_text() -> None:
     )
     _install_ready_app(channel)
     handled = []
+
     async def capture_handle(**kwargs) -> None:
         handled.append(kwargs)
+
     channel._handle_message = capture_handle
     channel._start_typing = lambda _chat_id: None
 
@@ -2856,6 +2842,7 @@ async def test_on_message_location_with_text() -> None:
 # ---------------------------------------------------------------------------
 # Tests for retry amplification fix (issue #3050)
 # ---------------------------------------------------------------------------
+
 
 @pytest.mark.asyncio
 async def test_call_with_retry_accepts_timedelta_retry_after(
@@ -2913,6 +2900,7 @@ async def test_send_text_does_not_fallback_on_network_timeout() -> None:
     channel._app.bot.send_message = always_timeout
 
     import nanobot.channels.telegram.runtime as tg_mod
+
     orig_delay = tg_mod._SEND_RETRY_BASE_DELAY
     tg_mod._SEND_RETRY_BASE_DELAY = 0.01
     try:
@@ -2923,10 +2911,7 @@ async def test_send_text_does_not_fallback_on_network_timeout() -> None:
 
     # With the fix: only _call_with_retry's 3 HTML attempts (no plain fallback).
     # Before the fix: 3 HTML + 3 plain = 6 attempts.
-    assert call_count == 3, (
-        f"Expected 3 calls (HTML retries only), got {call_count} "
-        "(plain-text fallback should not trigger on TimedOut)"
-    )
+    assert call_count == 3, f"Expected 3 calls (HTML retries only), got {call_count} (plain-text fallback should not trigger on TimedOut)"
 
 
 @pytest.mark.asyncio
@@ -2950,6 +2935,7 @@ async def test_send_text_does_not_fallback_on_network_error() -> None:
     channel._app.bot.send_message = always_network_error
 
     import nanobot.channels.telegram.runtime as tg_mod
+
     orig_delay = tg_mod._SEND_RETRY_BASE_DELAY
     tg_mod._SEND_RETRY_BASE_DELAY = 0.01
     try:
@@ -2961,9 +2947,7 @@ async def test_send_text_does_not_fallback_on_network_error() -> None:
     # _call_with_retry does NOT retry NetworkError (only TimedOut/RetryAfter),
     # so it raises after 1 attempt. The fix prevents plain-text fallback.
     # Before the fix: 1 HTML + 1 plain = 2. After the fix: 1 HTML only.
-    assert call_count == 1, (
-        f"Expected 1 call (HTML only, no plain fallback), got {call_count}"
-    )
+    assert call_count == 1, f"Expected 1 call (HTML only, no plain fallback), got {call_count}"
 
 
 @pytest.mark.asyncio
@@ -2990,6 +2974,7 @@ async def test_send_text_falls_back_on_bad_request() -> None:
     channel._app.bot.send_message = html_fails
 
     import nanobot.channels.telegram.runtime as tg_mod
+
     orig_delay = tg_mod._SEND_RETRY_BASE_DELAY
     tg_mod._SEND_RETRY_BASE_DELAY = 0.01
     try:
@@ -3025,6 +3010,7 @@ async def test_send_text_bad_request_plain_fallback_exhausted() -> None:
     channel._app.bot.send_message = always_bad_request
 
     import nanobot.channels.telegram.runtime as tg_mod
+
     orig_delay = tg_mod._SEND_RETRY_BASE_DELAY
     tg_mod._SEND_RETRY_BASE_DELAY = 0.01
     try:
@@ -3042,6 +3028,7 @@ async def test_send_text_bad_request_plain_fallback_exhausted() -> None:
 # ---------------------------------------------------------------------------
 # _markdown_to_telegram_html formatting tests
 # ---------------------------------------------------------------------------
+
 
 def test_markdown_to_html_headers_become_bold() -> None:
     from nanobot.channels.telegram.runtime import _markdown_to_telegram_html
@@ -3215,6 +3202,7 @@ def test_strip_md_block_strips_links() -> None:
 # Streaming mid-edit uses _strip_md_block
 # ---------------------------------------------------------------------------
 
+
 @pytest.mark.asyncio
 async def test_send_delta_mid_stream_strips_markdown() -> None:
     """Mid-stream edits should strip markdown so users see clean text."""
@@ -3235,6 +3223,7 @@ async def test_send_delta_mid_stream_strips_markdown() -> None:
 
     # Mid-stream edit
     import time
+
     buf = channel._stream_bufs["999"]
     buf.last_edit = time.monotonic() - 10  # force edit interval
     await channel.send_delta("999", "\n### Title\n1. step")
@@ -3427,6 +3416,7 @@ async def test_callback_query_handles_inaccessible_message() -> None:
     channel._handle_message.assert_awaited_once()
     assert channel._handle_message.await_args.kwargs["chat_id"] == "123"
 
+
 def test_markdown_to_html_code_block_special_chars_language() -> None:
     from nanobot.channels.telegram.runtime import _markdown_to_telegram_html, _strip_md_block
 
@@ -3476,6 +3466,7 @@ async def test_send_delta_stream_end_rich_disabled_uses_legacy_html() -> None:
 # Compaction notices: started sends, terminal phase edits in place
 # ---------------------------------------------------------------------------
 
+
 def _compaction_message(phase: str, compaction_id: str = "c1") -> OutboundMessage:
     return OutboundMessage(
         channel="telegram",
@@ -3511,7 +3502,9 @@ async def test_compaction_terminal_phase_edits_started_notice_in_place() -> None
     # The outcome rewrites the original notice instead of posting a new message.
     channel._app.bot.send_message.assert_awaited_once()
     channel._app.bot.edit_message_text.assert_awaited_once_with(
-        chat_id=999, message_id=77, text="Context compacted.",
+        chat_id=999,
+        message_id=77,
+        text="Context compacted.",
     )
     assert ("999", "c1") not in channel._compaction_notices
 
@@ -3549,9 +3542,7 @@ async def test_compaction_edit_failure_falls_back_to_new_message() -> None:
     )
     _install_ready_app(channel)
     channel._app.bot.send_message = AsyncMock(return_value=SimpleNamespace(message_id=77))
-    channel._app.bot.edit_message_text = AsyncMock(
-        side_effect=BadRequest("Message to edit not found")
-    )
+    channel._app.bot.edit_message_text = AsyncMock(side_effect=BadRequest("Message to edit not found"))
 
     await channel.send(_compaction_message("started"))
     await channel.send(_compaction_message("failed"))
@@ -3596,6 +3587,8 @@ async def test_compaction_notices_are_tracked_per_compaction_id() -> None:
     await channel.send(_compaction_message("succeeded", compaction_id="c1"))
 
     channel._app.bot.edit_message_text.assert_awaited_once_with(
-        chat_id=999, message_id=101, text="Context compacted.",
+        chat_id=999,
+        message_id=101,
+        text="Context compacted.",
     )
     assert channel._compaction_notices == {("999", "c2"): 202}
