@@ -38,7 +38,7 @@ from rich.text import Text  # noqa: E402
 
 from nanobot import __logo__, __version__  # noqa: E402
 from nanobot import optional_features as feature_support  # noqa: E402
-from nanobot.agent.hooks import create_file_edit_activity_hook  # noqa: E402
+from nanobot.agent.hooks import create_engram_memory_hook, create_file_edit_activity_hook  # noqa: E402
 from nanobot.agent.loop import AgentLoop  # noqa: E402
 from nanobot.agent.tools.mcp import MCPProvider  # noqa: E402
 from nanobot.agent.tools.registry import ToolRegistry  # noqa: E402
@@ -407,7 +407,7 @@ def serve(
             runtime_config, bus,
             provider=unconfigured_provider,
             session_manager=session_manager,
-            hook_factories=[create_file_edit_activity_hook],
+            hook_factories=[create_file_edit_activity_hook, create_engram_memory_hook],
             tool_registry=tools,
         )
     except ValueError as exc:
