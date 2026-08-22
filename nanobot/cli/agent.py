@@ -209,7 +209,7 @@ def agent(
 
 def _run_classic(runtime_config: Config, *, message: str | None, session_id: str | None,
                  markdown: bool, logs: bool) -> None:
-    from nanobot.agent.hooks import create_file_edit_activity_hook
+    from nanobot.agent.hooks import create_engram_memory_hook, create_file_edit_activity_hook
     from nanobot.agent.tools.image_generation import register_image_generation_tool
     from nanobot.agent.tools.mcp import MCPProvider
     from nanobot.agent.tools.registry import ToolRegistry
@@ -273,7 +273,7 @@ def _run_classic(runtime_config: Config, *, message: str | None, session_id: str
             bus,
             provider=provider,
             cron_service=cron,
-            hook_factories=[create_file_edit_activity_hook],
+            hook_factories=[create_file_edit_activity_hook, create_engram_memory_hook],
             tool_registry=tools,
             context_builder=build_context_builder(runtime_config, cli=TERMINAL),
             builtin_assembly=install_goal,
