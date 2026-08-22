@@ -211,3 +211,6 @@ class TestMessageToolSchema:
             "Use artifact paths returned by generate_image"
             in tool.parameters["properties"]["media"]["description"]
         )
+
+        # fork-only: the config-locked notify escape hatch is on the schema.
+        assert "notify" in tool.parameters["properties"]
