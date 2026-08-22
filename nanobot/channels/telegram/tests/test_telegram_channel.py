@@ -104,6 +104,9 @@ class _FakeBot:
     async def send_audio(self, **kwargs) -> None:
         self.sent_media.append({"kind": "audio", **kwargs})
 
+    async def send_sticker(self, **kwargs) -> None:
+        self.sent_media.append({"kind": "sticker", **kwargs})
+
     async def send_document(self, **kwargs) -> None:
         self.sent_media.append({"kind": "document", **kwargs})
 
@@ -700,6 +703,7 @@ async def test_send_readiness_during_app_rebuild_and_initialization(monkeypatch)
 
 
 @pytest.mark.asyncio
+# refused_by: merge_ladder_exhausted · collision: none (both sides edited, nowhere the same lines)
 async def test_webhook_config_validation_and_startup(monkeypatch) -> None:
     with pytest.raises(ValueError, match="webhook_url is required"):
         TelegramConfig(enabled=True, token="123:abc", mode="webhook")
@@ -1509,6 +1513,66 @@ async def test_send_delta_incremental_overflow_and_fallback() -> None:
     assert send_calls[1].kwargs["text"] == tail + "y"
     assert "parse_mode" not in send_calls[1].kwargs
     assert channel._stream_bufs["123"].text == tail + "y"
+
+
+@pytest.mark.asyncio
+async def test_send_webp_goes_out_as_sticker(tmp_path: Path) -> None:
+    """WEBP (and TGS) media must use sendSticker, not sendPhoto — a sticker sent
+    as a photo arrives as an ordinary image. Local stickers carry no `filename`
+    kwarg (PTB's send_sticker does not accept one)."""
+    channel = TelegramChannel(
+        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"]),
+        MessageBus(),
+    )
+    _install_ready_app(channel)
+    sticker_file = tmp_path / "meme.webp"
+    sticker_file.write_bytes(b"RIFF....WEBP")
+
+    await channel.send(
+        OutboundMessage(
+            channel="telegram",
+            chat_id="123",
+            content="",
+            media=[str(sticker_file)],
+        )
+    )
+
+    assert channel._app.bot.sent_media == [
+        {
+            "kind": "sticker",
+            "chat_id": 123,
+            "sticker": b"RIFF....WEBP",
+            "reply_parameters": None,
+        }
+    ]
+
+
+@pytest.mark.asyncio
+async def test_send_remote_sticker_url_after_security_validation(monkeypatch) -> None:
+    channel = TelegramChannel(
+        TelegramConfig(enabled=True, token="123:abc", allow_from=["*"]),
+        MessageBus(),
+    )
+    _install_ready_app(channel)
+    monkeypatch.setattr("nanobot.channels.telegram.runtime.validate_url_target", lambda url: (True, ""))
+
+    await channel.send(
+        OutboundMessage(
+            channel="telegram",
+            chat_id="123",
+            content="",
+            media=["https://example.com/cat.tgs"],
+        )
+    )
+
+    assert channel._app.bot.sent_media == [
+        {
+            "kind": "sticker",
+            "chat_id": 123,
+            "sticker": "https://example.com/cat.tgs",
+            "reply_parameters": None,
+        }
+    ]
 
 
 def test_topic_session_key_extension_and_config_defaults() -> None:
