@@ -1,0 +1,1 @@
+import{j as a}from"./react-vendor-BaRQGUL9.js";import{c as t}from"./index-C3r3aWQk.js";function o({label:s,className:e,children:r}){return a.jsxs("div",{role:"status","aria-label":s,"aria-busy":"true",children:[a.jsx("span",{className:"sr-only",children:s}),a.jsx("div",{"aria-hidden":!0,className:t("animate-pulse motion-reduce:animate-none",e),children:r})]})}export{o as S};
